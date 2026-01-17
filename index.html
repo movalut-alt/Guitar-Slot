@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guitar Slot</title>
+
+<style>
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #111;
+    color: #fff;
+    text-align: center;
+    padding: 24px;
+  }
+
+  h1 {
+    margin-bottom: 24px;
+  }
+
+  .slots {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 30px;
+  }
+
+  /* スマホ対応 */
+  @media (max-width: 768px) {
+    .slots {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .slot-wrapper {
+    width: 100%;
+  }
+
+  .jp-label {
+    font-size: 12px;
+    color: #aaa;
+    margin-bottom: 6px;
+  }
+
+  .slot {
+    height: 72px;
+    border: 2px solid #555;
+    border-radius: 10px;
+    background: #222;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .slot-text {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 15px;
+    padding: 6px;
+    line-height: 1.3;
+  }
+
+  /* 下に消える */
+  .exit {
+    animation: exitDown 0.25s forwards;
+  }
+
+  @keyframes exitDown {
+    from { transform: translateY(0); opacity: 1; }
+    to { transform: translateY(100%); opacity: 0; }
+  }
+
+  /* 上から入る */
+  .enter {
+    animation: enterDown 0.35s forwards;
+  }
+
+  @keyframes enterDown {
+    from { transform: translateY(-100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  button {
+    padding: 14px 36px;
+    font-size: 18px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    background: #fff;
+    color: #111;
+  }
+
+  button:active {
+    transform: scale(0.97);
+  }
+</style>
+</head>
+
+<body>
+
+<h1>Guitar Slot</h1>
+
+<div class="slots">
+  <div class="slot-wrapper">
+    <div class="jp-label">キー</div>
+    <div class="slot" id="slot-key">
+      <div class="slot-text">Key</div>
+    </div>
+  </div>
+
+  <div class="slot-wrapper">
+    <div class="jp-label">始める度数</div>
+    <div class="slot" id="slot-degree">
+      <div class="slot-text">Start Degree</div>
+    </div>
+  </div>
+
+  <div class="slot-wrapper">
+    <div class="jp-label">スタート弦</div>
+    <div class="slot" id="slot-string">
+      <div class="slot-text">Start String</div>
+    </div>
+  </div>
+
+  <div class="slot-wrapper">
+    <div class="jp-label">始める指</div>
+    <div class="slot" id="slot-finger">
+      <div class="slot-text">Start Finger</div>
+    </div>
+  </div>
+</div>
+
+<button onclick="spin()">Spin</button>
+
+<script>
+/* ---------- Data ---------- */
+
+const keys = [
+  "C Major scale","C# Major scale","D Major scale","D# Major scale",
+  "E Major scale","F Major scale","F# Major scale","G Major scale",
+  "G# Major scale","A Major scale","A# Major scale","B Major scale"
+];
+
+const degrees = ["1st","2nd","3rd","4th","5th","6th","7th"];
+
+const strings = [
+  "5th String<br>(5弦)",
+  "6th String<br>(6弦)"
+];
+
+const fingers = [
+  "Index Finger<br>(人差し指)",
+  "Middle Finger<br>(中指)",
+  "Ring Finger<br>(薬指)",
+  "Pinky Finger<br>(小指)"
+];
+
+function randomFrom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+/* ---------- Sound ---------- */
+
+let audioCtx = null;
+
+function playClick() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = "square";
+  osc.frequency.value = 1200;
+  gain.gain.value = 0.06;
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.04);
+}
+
+/* ---------- Slot Animation ---------- */
+
+function animateSlot(slotId, newHTML, delay) {
+  setTimeout(() => {
+    const slot = document.getElementById(slotId);
+    const text = slot.querySelector(".slot-text");
+
+    // 下に消す
+    text.classList.remove("enter");
+    text.classList.add("exit");
+
+    // 消えた後に内容変更 → 上から表示
+    setTimeout(() => {
+      text.classList.remove("exit");
+      text.innerHTML = newHTML;
+      text.classList.add("enter");
+
+      // 🔊 決定音を0.2秒遅らせる
+      setTimeout(() => {
+        playClick();
+      }, 200);
+
+    }, 250);
+
+  }, delay);
+}
+
+/* ---------- Spin ---------- */
+
+function spin() {
+  animateSlot("slot-key", randomFrom(keys), 0);
+  animateSlot("slot-degree", randomFrom(degrees), 300);
+  animateSlot("slot-string", randomFrom(strings), 600);
+  animateSlot("slot-finger", randomFrom(fingers), 900);
+}
+</script>
+
+</body>
+</html>
